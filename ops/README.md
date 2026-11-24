@@ -40,6 +40,32 @@ The system configuration templates are:
 
 After changing a template, validate it and deliberately install it under `/etc`.
 
+## Security updates
+
+Ubuntu automatic security updates are enabled, but required reboots must also be
+scheduled. Check `/var/run/reboot-required`, pending APT updates, backup freshness,
+and service health during maintenance. Verify recovery access before changing SSH
+authentication. Password access must not be disabled until a replacement login
+has been tested.
+
+The Ubuntu Universe Node package can lag upstream security releases. Install the
+pinned, checksum-verified Node 22 security runtime with:
+
+```bash
+sudo ops/update-node-runtime.sh
+```
+
+This installs Node under `/usr/local/lib/nodejs`, keeps Ubuntu's `/usr/bin/node`
+intact, and installs systemd overrides for the API, terminal bridge, and worker.
+Deploy or restart those services to activate it. Future Node security updates
+require updating the pinned version and official archive checksum in this script
+after testing. Dependency updates must pass checks, API/web tests, and the packaged
+startup smoke check, and be committed and pushed before deployment.
+
+As of this maintenance, the developer services still run as root. Moving them to
+a separate account and restricting deployment privileges remains necessary;
+system package and dependency patches do not resolve that architectural risk.
+
 ## Backups
 
 The backup timer creates compressed daily copies of the database and saved-item

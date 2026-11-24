@@ -14,12 +14,12 @@
     "@homeos/shared": "workspace:*",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
-    "express": "^5.1.0",
+    "express": "^5.3.0",
     "google-auth-library": "^10.9.0",
     "resend": "^6.17.2",
     "sql.js": "^1.13.0",
     "ws": "^8.22.2",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
