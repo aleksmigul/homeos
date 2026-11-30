@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 
 const apiBase = "http://127.0.0.1:4000/api/internal/codex";
+const workspace = process.env.CODEX_TERMINAL_WORKSPACE ?? "/root/homeos";
+const codex = process.env.CODEX_TERMINAL_CODEX ?? "/usr/local/bin/codex";
 const token = process.env.CODEX_WORKER_TOKEN;
 if (!token) process.exit(0);
 
@@ -52,8 +54,8 @@ try {
     const deploy = job.kind === "deploy";
     const push = job.kind === "push";
     const child = spawn(
-      deploy ? "/root/homeos/scripts/deploy-homeos.sh" : push ? "/root/homeos/scripts/push-homeos.sh" : "/root/.local/bin/codex",
-      deploy || push ? [] : ["-a", "never", "exec", "-C", "/root/homeos", "-s", "workspace-write", "--output-last-message", output, "-"],
+      deploy ? path.join(workspace, "scripts/deploy-homeos.sh") : push ? path.join(workspace, "scripts/push-homeos.sh") : codex,
+      deploy || push ? [] : ["-a", "never", "exec", "-C", workspace, "-s", "workspace-write", "--output-last-message", output, "-"],
       { stdio: ["pipe", "pipe", "pipe"] },
     );
     let stdout = "";
@@ -64,7 +66,7 @@ try {
     child.on("close", async (code) => code === 0
       ? resolve(deploy || push ? stdout : await fs.readFile(output, "utf8").catch(() => stdout))
       : reject(new Error(stderr || stdout || `Process exited ${code}`)));
-    if (!deploy && !push) child.stdin.end(`${job.prompt}\n\nWork only in /root/homeos. Do not deploy, change system configuration, access secrets, or modify files outside the repository. Run relevant checks and summarize changes.`);
+    if (!deploy && !push) child.stdin.end(`${job.prompt}\n\nWork only in ${workspace}. Do not deploy, change system configuration, access secrets, or modify files outside the repository. Run relevant checks and summarize changes.`);
   });
 } catch (cause) {
   error = cause instanceof Error ? cause.message : String(cause);

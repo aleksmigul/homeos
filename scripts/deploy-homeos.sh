@@ -1,57 +1,40 @@
 #!/bin/bash
 set -euo pipefail
-cd /root/homeos
+repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$repo"
+export CI=true
+if [ "$(id -un)" != homeos-dev ]; then
+    echo 'Deploy as homeos-dev. The root-owned installer activates the prepared release.' >&2
+    exit 1
+fi
+exec 9> /var/lib/homeos-dev/deploy.lock
+flock -n 9 || { echo 'Another deployment is already running.' >&2; exit 1; }
+test -z "$(git status --porcelain)" || { echo 'Commit and push all release changes before deploying.' >&2; exit 1; }
+revision=$(git rev-parse HEAD)
+test "$revision" = "$(git ls-remote origin refs/heads/main | cut -f1)" || { echo 'Push this release to GitHub main before deploying.' >&2; exit 1; }
+export TMPDIR="$repo/.release/tmp"
+mkdir -p "$TMPDIR"
 pnpm install --frozen-lockfile --prod=false
 pnpm check
 pnpm build
-mkdir -p /root/homeos/.release
-prepared=$(mktemp -d /root/homeos/.release/deploy.XXXXXX)
-cleanup() { rm -rf -- "$prepared"; }
-trap cleanup EXIT
+prepared=$(mktemp -d "$repo/.release/deploy.XXXXXX")
+trap 'rm -rf -- "$prepared"' EXIT
 install -d "$prepared/apps/web"
 pnpm --filter @homeos/api deploy --prod --legacy "$prepared/apps/api"
 cp -a apps/web/dist "$prepared/apps/web/dist"
 node scripts/smoke-release.mjs "$prepared"
-
-release="$(date -u +%Y%m%dT%H%M%SZ)-$$"
-backup="/var/backups/homeos/$release"
-install -d -o root -g root -m 0700 "$backup"
-git rev-parse HEAD > "$backup/git-revision"
-# Stop database writes while taking the pre-deploy snapshot.
-systemctl stop homeos.service
-if ! cp -a /var/lib/homeos/homeos.db "$backup/homeos.db"; then
-    systemctl start homeos.service
-    exit 1
-fi
-previous="/srv/homeos/apps.previous.$release"
-rollback() {
-    systemctl stop homeos.service || true
-    if [ -d "$previous" ]; then
-        rm -rf /srv/homeos/apps
-        mv "$previous" /srv/homeos/apps
-    fi
-    systemctl start homeos.service || true
-    if systemctl is-enabled --quiet homeos-codex-terminal.service 2>/dev/null; then systemctl restart homeos-codex-terminal.service || true; fi
-}
-trap 'rollback; cleanup' ERR HUP INT TERM
-mv /srv/homeos/apps "$previous"
-cp -a "$prepared/apps" /srv/homeos/apps
-chown -R root:root /srv/homeos/apps
-find /srv/homeos/apps -type d -exec chmod 0755 {} +
-find /srv/homeos/apps -type f -exec chmod a+r {} +
-systemctl restart homeos.service
-if systemctl is-enabled --quiet homeos-codex-terminal.service 2>/dev/null; then systemctl restart homeos-codex-terminal.service; fi
-healthy=false
-for attempt in $(seq 1 30); do
-    if curl --fail --silent --max-time 2 http://127.0.0.1:4000/api/health | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).ok===true?0:1)}catch{process.exit(1)}})'; then
-        healthy=true
-        break
-    fi
+incoming=/var/lib/homeos-deploy/incoming
+rm -rf -- "$incoming/release.next"
+cp -a "$prepared" "$incoming/release.next"
+rm -rf -- "$incoming/release"
+mv "$incoming/release.next" "$incoming/release"
+request=$(node -e 'process.stdout.write(require("crypto").randomBytes(16).toString("hex"))')
+node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({id:process.argv[2],revision:process.argv[3]}),{mode:0o600})' /var/lib/homeos-deploy/requests/request.next "$request" "$revision"
+mv /var/lib/homeos-deploy/requests/request.next /var/lib/homeos-deploy/requests/request.json
+for attempt in $(seq 1 300); do
+    result=$(node -e 'try{const s=JSON.parse(require("fs").readFileSync("/var/lib/homeos-deploy/status.json"));if(s.id===process.argv[1]&&s.state!=="running"){console.log(s.message);process.exit(s.state==="completed"?0:1)}process.exit(2)}catch{process.exit(2)}' "$request") && { echo "$result"; exit 0; } || code=$?
+    if [ "$code" -eq 1 ]; then echo "$result" >&2; exit 1; fi
     sleep 1
 done
-if [ "$healthy" != true ]; then
-    echo "Deployment health check failed; restoring the previous application." >&2
-    false
-fi
-trap - ERR HUP INT TERM
-echo "Deployment completed successfully. Previous application: $previous; database backup: $backup"
+echo 'Timed out waiting for activation. Inspect homeos-deploy.service.' >&2
+exit 1

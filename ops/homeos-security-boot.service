@@ -1,0 +1,17 @@
+[Unit]
+Description=Verify HomeOS access and restricted Codex services after boot
+After=network-online.target nginx.service homeos.service homeos-codex-terminal.service
+Wants=network-online.target nginx.service homeos.service homeos-codex-terminal.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/homeos-check-security-boot.py
+TimeoutStartSec=3min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/homeos-deploy /var/lib/homeos-dev/.codex
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

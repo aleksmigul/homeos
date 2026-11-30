@@ -16,21 +16,29 @@ and end-to-end verification steps.
 
 ## Deploy
 
-Prepare a release as your normal development user, then activate it with the
-small privileged step:
+Coding services run as `homeos-dev`. Their workspace at
+`/var/lib/homeos-dev/homeos` is a bind mount of the checkout at `/root/homeos`.
+The services hide the rest of `/root`. This account has no SSH login or sudo.
+Run deployment inside that development environment:
 
 ```bash
-ops/build-release.sh
-sudo ops/deploy.sh
+scripts/deploy-homeos.sh
 ```
 
-The first command installs locked dependencies, checks, builds, and creates the
-ignored `.release/` directory. The root step only validates and installs those
-artifacts into `/srv/homeos`; it does not execute package lifecycle or build
-scripts. The release does not contain `.git`, local environment files, source,
-or development-only documentation.
-The previous release is retained as a timestamped `/srv/homeos.previous.*`
-directory for rollback; remove old releases deliberately after verification.
+This requires a clean checkout already pushed to GitHub main. It installs locked
+dependencies, checks, builds and smoke-tests without root, then submits a release
+through `/var/lib/homeos-deploy/requests`. `homeos-deploy.path` activates the fixed
+root-owned installer. That installer checks the published commit, copies and
+smoke-tests as `homeos-dev`, rejects escaping links and special files, strips
+special permissions, takes a fresh backup, and activates the app. Root never
+executes package or workspace code. Failed activation restores the previous app.
+Previous app files remain under `/srv/homeos/apps.previous.*` for rollback.
+`ops/deploy.sh` delegates to this workflow.
+
+The installed helpers under `/usr/local/libexec` and the service units are outside
+developer write access. Updating those requires a separate administrator action
+after reviewing and pushing their source. The developer account cannot launch
+arbitrary root services or use sudo.
 
 The system configuration templates are:
 
@@ -62,9 +70,11 @@ require updating the pinned version and official archive checksum in this script
 after testing. Dependency updates must pass checks, API/web tests, and the packaged
 startup smoke check, and be committed and pushed before deployment.
 
-As of this maintenance, the developer services still run as root. Moving them to
-a separate account and restricting deployment privileges remains necessary;
-system package and dependency patches do not resolve that architectural risk.
+Coding services have no capabilities or privilege gains. The API accesses the
+terminal socket through `homeos-terminal`, but cannot read the coding account's
+private home. The worker receives only its queue token through
+`/etc/homeos-worker.env`; production secrets stay in `/etc/homeos.env`.
+SSH authentication remains unchanged until independent key access is tested.
 
 ## Backups
 
@@ -107,27 +117,39 @@ The **Codex Terminal** module at `/codex-terminal` is separate from the existing
 queued **Dev** module. It runs the installed interactive Codex CLI in a dedicated
 tmux server. xterm.js carries the actual terminal over an authenticated WebSocket;
 slash commands, approvals, keyboard input and interrupts go directly to Codex.
-New sessions use `/root/homeos`, the server's existing Codex login/configuration,
+New sessions use `/var/lib/homeos-dev/homeos` and the dedicated account's state at
+`/var/lib/homeos-dev/.codex`, preserving the existing Codex login and history,
 `workspace-write` sandboxing and `on-request` approvals. No approval bypass is set.
 The API does not receive the Codex login credentials or run as root.
 
 After deploying a release containing the bridge, configure it once:
 
 ```bash
-sudo ops/configure-codex-terminal.sh
+sudo ops/prepare-codex-user.sh
 ```
 
-This installs `homeos-codex-terminal.service` and adds a validated WebSocket
-location to nginx, preserving the site's other settings. It requires the existing
-`homeos` group plus `tmux`, `python3`, Node and `/root/.local/bin/codex`. The bridge
-runs as the same root development identity as the existing Codex worker, with
-write access limited by systemd to the development checkout, Codex state and its
-runtime directory. It listens only on `/run/homeos-codex/bridge.sock` (root:homeos,
-0660); the main API remains unprivileged. HTTP and WebSocket requests require the
+Administrator setup is staged: prepare the account and backups, verify login,
+Git access, tool execution, terminal creation and tests under the new sandbox,
+then commit and push the release. Run `ops/install-codex-security.sh` to install
+the trusted deployment/boot-check helpers, deploy as `homeos-dev`, and run
+`ops/activate-codex-security.sh` to install the final service/socket settings.
+Existing processes retain their old settings until the separately authorized
+reboot. `homeos-security-boot.service` then checks app HTTPS, terminal access,
+account permissions, login and kernel status, recording
+`/var/lib/homeos-deploy/boot-check.json`. It never restores root coding access
+automatically on failure.
+
+The bridge runs as `homeos-dev:homeos-terminal`, with a protected system/root
+home, no capabilities, and writable access to its own home/workspace, runtime
+directory and deployment inputs. It listens only on
+`/run/homeos-terminal/bridge.sock` (homeos-dev:homeos-terminal, 0660).
+The installed Codex executable and matching `codex-code-mode-host` and
+`codex-exec-server` companions live under `/usr/local/bin`; keep them at the same
+version. The main API remains unprivileged. HTTP and WebSocket requests require the
 developer account, and the WebSocket must have a matching Origin. Terminal APIs
 are excluded from service-worker offline caching.
 
-The tmux socket is separate and root-only. Closing a browser or restarting the API
+The tmux socket is separate and private to `homeos-dev`. Closing a browser or restarting the API
 or bridge detaches its terminal client; it does not end Codex. The service's
 `KillMode=process` and preserved runtime directory deliberately retain tmux across
 bridge restarts. A host reboot ends running processes. Use **End session** to
@@ -140,8 +162,9 @@ checks are `systemctl status homeos-codex-terminal`,
 `journalctl -u homeos-codex-terminal`, and (as root):
 
 ```bash
-curl --unix-socket /run/homeos-codex/bridge.sock http://localhost/sessions
-tmux -S /run/homeos-codex/tmux.sock list-sessions
+cat /var/lib/homeos-deploy/boot-check.json
+curl --unix-socket /run/homeos-terminal/bridge.sock http://localhost/sessions
+tmux -S /run/homeos-terminal/tmux.sock list-sessions
 ```
 
 `apps/api/src/codexTerminal.test.ts` exercises a real isolated tmux server and PTY,

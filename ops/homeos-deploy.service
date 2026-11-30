@@ -1,0 +1,26 @@
+[Unit]
+Description=Activate a prepared HomeOS release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/homeos-activate-release.py
+TimeoutStartSec=5min
+MemoryMax=1G
+TasksMax=128
+RuntimeDirectory=homeos-deploy
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv /var/lib/homeos-deploy
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+

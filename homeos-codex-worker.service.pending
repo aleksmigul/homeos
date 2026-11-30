@@ -4,13 +4,27 @@ After=homeos.service network-online.target
 
 [Service]
 Type=oneshot
-User=root
-WorkingDirectory=/root/homeos
-EnvironmentFile=/etc/homeos.env
-ExecStart=/usr/bin/node /root/homeos/scripts/codex-worker.mjs
+User=homeos-dev
+Group=homeos-dev
+WorkingDirectory=/var/lib/homeos-dev/homeos
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/var/lib/homeos-dev
+Environment=CODEX_HOME=/var/lib/homeos-dev/.codex
+Environment=CODEX_TERMINAL_WORKSPACE=/var/lib/homeos-dev/homeos
+Environment=CODEX_TERMINAL_CODEX=/usr/local/bin/codex
+EnvironmentFile=/etc/homeos-worker.env
+ExecStart=/usr/local/bin/node /var/lib/homeos-dev/homeos/scripts/codex-worker.mjs
 TimeoutStartSec=30min
 Nice=10
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/root/homeos /srv/homeos /var/lib/homeos /var/backups/homeos
+ProtectHome=true
+BindPaths=/root/homeos:/var/lib/homeos-dev/homeos
+ReadWritePaths=/var/lib/homeos-dev /var/lib/homeos-deploy/incoming /var/lib/homeos-deploy/requests
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

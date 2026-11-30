@@ -5,14 +5,18 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=root
-Group=homeos
-WorkingDirectory=/root/homeos
-Environment=PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
-Environment=CODEX_TERMINAL_SOCKET=/run/homeos-codex/bridge.sock
-Environment=CODEX_TERMINAL_TMUX_SOCKET=/run/homeos-codex/tmux.sock
-ExecStart=/usr/bin/node /srv/homeos/apps/api/dist/codexTerminalBridge.js
-RuntimeDirectory=homeos-codex
+User=homeos-dev
+Group=homeos-terminal
+WorkingDirectory=/var/lib/homeos-dev/homeos
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOME=/var/lib/homeos-dev
+Environment=CODEX_HOME=/var/lib/homeos-dev/.codex
+Environment=CODEX_TERMINAL_WORKSPACE=/var/lib/homeos-dev/homeos
+Environment=CODEX_TERMINAL_CODEX=/usr/local/bin/codex
+Environment=CODEX_TERMINAL_SOCKET=/run/homeos-terminal/bridge.sock
+Environment=CODEX_TERMINAL_TMUX_SOCKET=/run/homeos-terminal/tmux.sock
+ExecStart=/usr/local/bin/node /srv/homeos/apps/api/dist/codexTerminalBridge.js
+RuntimeDirectory=homeos-terminal
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=yes
 UMask=0077
@@ -22,7 +26,15 @@ RestartSec=3
 KillMode=process
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/root/homeos /root/.codex /root/.cache /root/.local/share /run/homeos-codex
+ProtectHome=true
+BindPaths=/root/homeos:/var/lib/homeos-dev/homeos
+ReadWritePaths=/var/lib/homeos-dev /run/homeos-terminal /var/lib/homeos-deploy/incoming /var/lib/homeos-deploy/requests
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 PrivateTmp=true
 
 [Install]
