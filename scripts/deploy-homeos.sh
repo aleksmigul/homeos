@@ -21,6 +21,10 @@ prepared=$(mktemp -d "$repo/.release/deploy.XXXXXX")
 trap 'rm -rf -- "$prepared"' EXIT
 install -d "$prepared/apps/web"
 pnpm --filter @homeos/api deploy --prod --legacy "$prepared/apps/api"
+# pnpm legacy deployment leaves an unused workspace self-link pointing outside
+# the portable release. Keep the installer's escaping/dangling-link checks strict.
+self_link="$prepared/apps/api/node_modules/.pnpm/node_modules/@homeos/api"
+if [ -L "$self_link" ]; then rm -- "$self_link"; fi
 cp -a apps/web/dist "$prepared/apps/web/dist"
 node scripts/smoke-release.mjs "$prepared"
 incoming=/var/lib/homeos-deploy/incoming

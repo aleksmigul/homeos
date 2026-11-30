@@ -56,6 +56,13 @@ class InstallerBoundaries(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'absolute'):
                 installer.freeze(root, os.getuid(), os.getgid())
 
+    def test_dangling_workspace_self_link_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'unused-api-link').symlink_to('../../missing-workspace/apps/api')
+            with self.assertRaises(FileNotFoundError):
+                installer.freeze(root, os.getuid(), os.getgid())
+
     def test_only_fixed_format_revisions_and_request_ids_are_accepted(self):
         good = {'id': 'a' * 32, 'revision': 'b' * 40}
         self.assertEqual(installer.validate_request(good), good)
