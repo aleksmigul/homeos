@@ -21,16 +21,10 @@ if [ ! -e "/usr/local/lib/nodejs/node-v$version-linux-x64" ]; then
     mv "$temporary/node-v$version-linux-x64" /usr/local/lib/nodejs/
 fi
 ln -sfn "/usr/local/lib/nodejs/node-v$version-linux-x64/bin/node" /usr/local/bin/node
-for service in homeos homeos-codex-terminal homeos-codex-worker; do
+for service in homeos homeos-codex-terminal; do
     case "$service" in
         homeos) entry=/srv/homeos/apps/api/dist/server.js ;;
         homeos-codex-terminal) entry=/srv/homeos/apps/api/dist/codexTerminalBridge.js ;;
-        homeos-codex-worker)
-            if [ "$(systemctl show homeos-codex-worker.service -p User --value)" = homeos-dev ]; then
-                entry=/var/lib/homeos-dev/homeos/scripts/codex-worker.mjs
-            else
-                entry=/root/homeos/scripts/codex-worker.mjs
-            fi ;;
     esac
     install -d -m 0755 "/etc/systemd/system/$service.service.d"
     printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/node %s\n' "$entry" > "/etc/systemd/system/$service.service.d/10-node-runtime.conf"

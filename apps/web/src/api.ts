@@ -27,7 +27,6 @@ import { cacheTravelPlan, cacheTravelRow, configureOfflineAccount, markTravelAva
 import { notesHtml } from "./components/RichNotes";
 
 export type AuthUser = { email: string; name: string; picture?: string; developer?: boolean };
-export type CodexRequest = { id:string; kind:string; prompt:string; status:string; response:string|null; error:string|null; createdAt:string; startedAt:string|null; completedAt:string|null };
 export type ServerVoiceNote = { id: string; title: string; createdAt: string; durationSeconds: number; mimeType: string; size: number; transcriptionStatus: "pending" | "processing" | "complete" | "failed"; transcript: string | null; transcriptionError: string | null; audioUrl: string };
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const method = (options?.method ?? "GET").toUpperCase();
@@ -206,10 +205,6 @@ export async function getTodoList(id: string) { return request<{ todoList: TodoL
 export async function renameTodoList(id: string, title: string) { return request<{ todoList: TodoList }>(`/api/todo-lists/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }); }
 export async function createTodo(listId: string, text: string) { return request<{ todo: Todo }>(`/api/todo-lists/${listId}/todos`, { method: "POST", body: JSON.stringify({ text }) }); }
 export async function updateTodo(id: string, completed: boolean) { return request<{ todo: Todo }>(`/api/todos/${id}`, { method: "PATCH", body: JSON.stringify({ completed }) }); }
-export async function listCodexRequests() { return request<{requests:CodexRequest[]}>("/api/dev/codex-requests"); }
-export async function createCodexRequest(prompt:string) { return request<{request:CodexRequest}>("/api/dev/codex-requests",{method:"POST",body:JSON.stringify({prompt})}); }
-export async function requestDeploy() { return request<{request:CodexRequest}>("/api/dev/deploy",{method:"POST"}); }
-export async function requestPush() { return request<{request:CodexRequest}>("/api/dev/push",{method:"POST"}); }
 export async function listVoiceNotes() { return request<{ voiceNotes: ServerVoiceNote[] }>("/api/voice-notes"); }
 export async function uploadVoiceNote(note: { id: string; title: string; createdAt: string; durationSeconds: number; mimeType: string; audio: Blob }) {
   const response = await fetch("/api/voice-notes", { method: "POST", headers: { "Content-Type": note.mimeType, "X-Voice-Id": note.id, "X-Voice-Title": encodeURIComponent(note.title), "X-Voice-Created-At": note.createdAt, "X-Voice-Duration": String(note.durationSeconds) }, body: note.audio });

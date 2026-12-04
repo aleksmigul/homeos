@@ -229,7 +229,7 @@ export function CodexTerminalModule() {
   }
 
   return <section className={`workspace codex-terminal-workspace${expanded ? " codex-terminal-expanded" : ""}${selected && viewportHeight < 600 ? " codex-terminal-compact" : ""}`} style={{ "--terminal-viewport-height": `${viewportHeight}px` } as CSSProperties}>
-    <header className="topbar dev-topbar">
+    <header className="topbar codex-terminal-topbar">
       <div><p className="eyebrow">Interactive developer tools</p><h1>Codex Terminal</h1></div>
       <div className="codex-terminal-actions">
         <button className="terminal-icon" type="button" aria-label={expanded ? "Exit expanded terminal" : "Expand terminal"} title={expanded ? "Exit expanded terminal" : "Expand terminal"} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>

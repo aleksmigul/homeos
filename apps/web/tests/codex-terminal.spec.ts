@@ -20,7 +20,6 @@ async function setup(page: Page, developer = true) {
     if (path === `/api/dev/terminal/sessions/${id}` && route.request().method() === 'DELETE') {
       sessions = []; return route.fulfill({ json: { ended: true } });
     }
-    if (path === '/api/dev/codex-requests') return route.fulfill({ json: { requests: [] } });
     return route.fulfill({ json: { travelPlans: [], checklists: [], streams: [], current: [], archived: [], todoLists: [], sharedTodoList: { id: 'shared' }, emails: [], chores: [] } });
   });
   await page.routeWebSocket(`**/api/dev/terminal/sessions/${id}/socket`, ws => {
@@ -39,12 +38,13 @@ async function setup(page: Page, developer = true) {
   return { input, receivedAt, output: (data: string) => output?.(data), connections: () => connections };
 }
 
-test('separate terminal module creates, streams, sends prompts and native keys, reconnects and ends', async ({ page }) => {
+test('terminal module creates, streams, sends prompts and native keys, reconnects and ends', async ({ page }) => {
   const mock = await setup(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/codex-terminal');
-  await expect(page.getByRole('button', { name: 'Dev', exact: true })).toBeVisible();
+  await page.goto('/dev');
+  await expect(page).toHaveURL('/codex-terminal');
+  await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Codex Terminal', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Start a Codex session' })).toBeVisible();
   await page.getByRole('button', { name: 'New session' }).click();
@@ -69,8 +69,7 @@ test('separate terminal module creates, streams, sends prompts and native keys, 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'End session' }).click();
   await expect(page.getByRole('heading', { name: 'Start a Codex session' })).toBeVisible();
-  await page.getByRole('button', { name: 'Dev', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Queue request' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Queue request' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

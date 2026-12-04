@@ -10,13 +10,6 @@ backup="/var/backups/homeos/before-codex-user-$stamp"
 install -d -m 0700 "$backup"
 tar -czf "$backup/config.tar.gz" /etc/systemd/system /etc/homeos.env /etc/ssh 2>/dev/null
 cp -a "$repo/.git/config" "$backup/git-config"
-systemctl stop homeos-codex-worker.timer
-for attempt in $(seq 1 60); do
-    state=$(systemctl show homeos-codex-worker.service -p MainPID --value)
-    if [ "$state" = 0 ]; then break; fi
-    sleep 1
-done
-test "$(systemctl show homeos-codex-worker.service -p MainPID --value)" = 0
 systemctl start homeos-backup.service
 getent group homeos-terminal >/dev/null || groupadd --system homeos-terminal
 id homeos-dev >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/homeos-dev --shell /bin/bash --user-group homeos-dev
@@ -77,10 +70,4 @@ PY
 chown -hR homeos-dev:homeos-dev "$repo"
 install -d -o root -g root -m 0755 /var/lib/homeos-deploy
 install -d -o homeos-dev -g homeos-dev -m 0700 /var/lib/homeos-deploy/incoming /var/lib/homeos-deploy/requests
-python3 - <<'PY'
-from pathlib import Path
-lines=[s for s in Path('/etc/homeos.env').read_text().splitlines() if s.startswith('CODEX_WORKER_TOKEN=')]
-if len(lines)!=1:raise SystemExit('Expected one worker token')
-p=Path('/etc/homeos-worker.env');p.write_text(lines[0]+'\n');p.chmod(0o600)
-PY
 echo "Restricted account prepared. Existing terminal remains active. Configuration backup: $backup"

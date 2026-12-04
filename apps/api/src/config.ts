@@ -20,7 +20,8 @@ export const config = {
     .filter(Boolean),
   sessionSecret: process.env.AUTH_SESSION_SECRET ?? "",
   devPanelEmail: (process.env.DEV_PANEL_EMAIL ?? "").trim().toLowerCase(),
-  codexWorkerToken: process.env.CODEX_WORKER_TOKEN ?? "",
+  // Keep the existing production token working during the agent-token rename.
+  agentToken: process.env.HOMEOS_AGENT_TOKEN ?? process.env.CODEX_WORKER_TOKEN ?? "",
   codexTerminalSocket: process.env.CODEX_TERMINAL_SOCKET ?? "/run/homeos-codex/bridge.sock",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendWebhookSecret: process.env.RESEND_WEBHOOK_SECRET ?? "",

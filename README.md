@@ -34,8 +34,7 @@ Production secrets belong in `/etc/homeos.env`, never in this repository.
 ## Agent module API
 
 HomeOS exposes a discoverable REST API for trusted local agents. It uses the
-same `CODEX_WORKER_TOKEN` bearer token as the Codex worker and is separate from
-the browser/session API. Start with the catalog rather than assuming which
+`HOMEOS_AGENT_TOKEN` bearer token and is separate from the browser/session API. Start with the catalog rather than assuming which
 modules or actions exist:
 
 ```bash
@@ -57,7 +56,10 @@ For user-scoped modules, set `HOMEOS_USER` in the helper environment (or send
 `X-HomeOS-User`) to an address in `AUTH_ALLOWED_EMAILS`. It is optional when only
 one account is configured and required when multiple accounts are configured.
 `HOMEOS_API_URL` can override the helper's default `http://127.0.0.1:4000/api`.
-The API must be running and `CODEX_WORKER_TOKEN` must be available to the helper.
+The API must be running and `HOMEOS_AGENT_TOKEN` must be available to the helper.
+Existing installations can keep using `CODEX_WORKER_TOKEN` until their API and
+helper environments are updated; that compatibility alias no longer starts or
+connects to a queued worker.
 
 ## Modules
 

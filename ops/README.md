@@ -64,7 +64,7 @@ sudo ops/update-node-runtime.sh
 ```
 
 This installs Node under `/usr/local/lib/nodejs`, keeps Ubuntu's `/usr/bin/node`
-intact, and installs systemd overrides for the API, terminal bridge, and worker.
+intact, and installs systemd overrides for the API and terminal bridge.
 Deploy or restart those services to activate it. Future Node security updates
 require updating the pinned version and official archive checksum in this script
 after testing. Dependency updates must pass checks, API/web tests, and the packaged
@@ -72,8 +72,10 @@ startup smoke check, and be committed and pushed before deployment.
 
 Coding services have no capabilities or privilege gains. The API accesses the
 terminal socket through `homeos-terminal`, but cannot read the coding account's
-private home. The worker receives only its queue token through
-`/etc/homeos-worker.env`; production secrets stay in `/etc/homeos.env`.
+private home. Production secrets stay in `/etc/homeos.env`. The independent
+agent module API uses `HOMEOS_AGENT_TOKEN`; the previous `CODEX_WORKER_TOKEN`
+name is accepted as a compatibility alias until administrator-managed API and
+helper environments are updated.
 SSH authentication remains unchanged until independent key access is tested.
 
 ## Backups
@@ -102,14 +104,14 @@ ownership to `homeos-mail:homeos` (directories `0770`, files `0660`), then start
 HomeOS and Postfix. Keep
 the current database and uploads until the restored application has been verified.
 
-The in-app Deploy action uses `scripts/deploy-homeos.sh`. It packages the API
+Run `scripts/deploy-homeos.sh` from the checkout or Codex Terminal. It packages the API
 with all production dependencies (including the current shared workspace package),
 then starts the packaged API against a temporary database and checks `/api/health`
-before changing the running app. Both deployment paths check live health after
+before changing the running app. The installer checks live health after
 restart and restore the previous application on failure. Previous application
 files are retained for rollback. Database migrations are not automatically reverted.
 Release builds explicitly install development dependencies before checking and
-compiling, including when the worker has `NODE_ENV=production`. Automatic pnpm
+compiling, including when the invoking environment has `NODE_ENV=production`. Automatic pnpm
 installs before scripts are disabled so checks cannot silently prune those tools.
 The smoke check creates and removes its temporary database inside the release.
 Run the packaged startup regression check manually with:
@@ -118,10 +120,31 @@ Run the packaged startup regression check manually with:
 node scripts/smoke-release.mjs /path/to/release
 ```
 
+## Retiring the queued Dev module
+
+The old Dev interface, job endpoints, queue repository, worker executable, and
+worker unit templates have been removed. Existing `/dev` browser URLs open
+Codex Terminal. New databases do not create the queue table; existing historical
+queue records are left untouched and are no longer used by the application.
+
+On an existing server, an administrator must disable and remove the previously
+installed timer/service and their separate environment file. After reviewing this
+committed, pushed source, run from the checkout:
+
+```bash
+sudo ops/retire-codex-worker.sh
+```
+
+This also installs the updated boot check, which only requires the terminal
+service. It does not restart HomeOS or Codex Terminal and preserves
+`/etc/homeos.env`, including the token still used by the independent agent API.
+Application deployment cannot perform this administrator maintenance;
+`homeos-dev` has no service-management or installed-helper write privileges.
+
 ## Interactive Codex Terminal
 
-The **Codex Terminal** module at `/codex-terminal` is separate from the existing
-queued **Dev** module. It runs the installed interactive Codex CLI in a dedicated
+The **Codex Terminal** module at `/codex-terminal` runs the installed interactive
+Codex CLI in a dedicated
 tmux server. xterm.js carries the actual terminal over an authenticated WebSocket;
 slash commands, approvals, keyboard input and interrupts go directly to Codex.
 New sessions use `/var/lib/homeos-dev/homeos` and the dedicated account's state at
@@ -178,7 +201,7 @@ submit the reply reliably, and preserves unsent text if the connection closes.
 **Expand terminal** provides more room; reply controls remain beside the screen
 on phones, with a compact layout when the onscreen keyboard reduces its height.
 
-Both deployment scripts restart the bridge when its unit is enabled. Useful
+The deployment installer restarts the bridge when it runs as `homeos-dev`. Useful
 checks are `systemctl status homeos-codex-terminal`,
 `journalctl -u homeos-codex-terminal`, and (as root):
 

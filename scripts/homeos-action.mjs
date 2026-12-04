@@ -1,10 +1,10 @@
 const [command, moduleId, actionId, inputJson] = process.argv.slice(2);
-const token = process.env.CODEX_WORKER_TOKEN;
+const token = process.env.HOMEOS_AGENT_TOKEN ?? process.env.CODEX_WORKER_TOKEN;
 const apiBase = process.env.HOMEOS_API_URL ?? "http://127.0.0.1:4000/api";
 const user = process.env.HOMEOS_USER ?? "";
 
 if (!token) {
-  console.error("CODEX_WORKER_TOKEN is not configured");
+  console.error("HOMEOS_AGENT_TOKEN is not configured");
   process.exit(1);
 }
 

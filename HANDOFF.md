@@ -52,7 +52,7 @@ in `AUTH_ALLOWED_EMAILS` can create a signed session cookie.
 - Offline travel uses Cache Storage and a versioned service worker that precaches the entire production shell. Travel JSON, emails, and note images download independently of other modules; the heading shows when the download is complete. Successful online note saves update the cached itinerary. Offline mode is read-only, and private downloads clear on account switch/sign-out. `pnpm --filter @homeos/web test:offline` builds and tests actual offline relaunches against a local mock server with service workers enabled.
 - Existing local test data may include trips like Hawaii/Seattle in `data/homeos.db`, but that DB is not pushed.
 
-- The developer-only `/codex-terminal` module wraps the actual interactive Codex CLI in persistent tmux sessions, alongside the existing `/dev` queue. The unprivileged API proxies a root-owned Unix-socket terminal bridge; see `ops/README.md` for the one-time service/proxy configuration, session lifecycle and tests. Codex retains workspace-write sandboxing and on-request approvals.
+- The developer-only `/codex-terminal` module wraps the actual interactive Codex CLI in persistent tmux sessions. The old `/dev` queue is retired; old browser links open Codex Terminal. The unprivileged API proxies the Unix-socket terminal bridge running as `homeos-dev`; see `ops/README.md` for the one-time service/proxy configuration, session lifecycle and tests. Codex retains workspace-write sandboxing and on-request approvals.
 
 ## Production
 

@@ -1,4 +1,4 @@
-export type AppModule = "checklists" | "todos" | "shopping" | "travel" | "bookmarks" | "files" | "voice-notes" | "weekend" | "dev" | "codex-terminal";
+export type AppModule = "checklists" | "todos" | "shopping" | "travel" | "bookmarks" | "files" | "voice-notes" | "weekend" | "codex-terminal";
 export type ChecklistScreenState = { kind: "library" } | { kind: "detail"; id: string } | { kind: "run"; id: string };
 
 export interface HomeNavigationState {
@@ -16,7 +16,7 @@ export interface HomeNavigationState {
   fileFolderId?: string;
 }
 
-const modules = new Set<AppModule>(["checklists", "todos", "shopping", "travel", "bookmarks", "files", "voice-notes", "weekend", "dev", "codex-terminal"]);
+const modules = new Set<AppModule>(["checklists", "todos", "shopping", "travel", "bookmarks", "files", "voice-notes", "weekend", "codex-terminal"]);
 
 /** Read a canonical app URL into the same state used by the in-app navigator. */
 export function navigationFromPath(pathname: string): HomeNavigationState | null {
@@ -25,6 +25,7 @@ export function navigationFromPath(pathname: string): HomeNavigationState | null
   const [module, section, id, extra] = parts as string[];
 
   if (!module) return { module: "checklists", checklist: { kind: "library" } };
+  if (module === "dev" && parts.length === 1) return { module: "codex-terminal" };
   if (module === "share") return { module: "bookmarks" };
   if (!modules.has(module as AppModule)) return null;
   if (module === "travel" && section === "plans" && id && extra === "days" && parts[4] && parts.length === 5) return { module, travelScreen: "plan", travelPlanId: id, travelRowId: parts[4] as string };
@@ -65,7 +66,6 @@ export function pathFromNavigation(state: HomeNavigationState): string {
     case "bookmarks": return state.imageId ? `/bookmarks/images/${encodeURIComponent(state.imageId)}` : "/bookmarks";
     case "files": return state.fileFolderId ? `/files/folders/${encodeURIComponent(state.fileFolderId)}` : "/files";
     case "voice-notes": return "/voice-notes";
-    case "dev": return "/dev";
     case "codex-terminal": return "/codex-terminal";
     case "checklists":
     default:
@@ -84,6 +84,7 @@ export function currentNavigation(): HomeNavigationState {
     ? { ...fromPath, dialog: fromPath.module === "shopping" ? historyState.dialog : undefined }
     : historyState;
   const legacyModule = (state as { module?: string }).module;
+  if (legacyModule === "dev") return { module: "codex-terminal" };
   if (legacyModule === "schools" || legacyModule === "rentals") return { module: "checklists", checklist: { kind: "library" } };
   if (legacyModule === "notes" || legacyModule === "saved") return { ...state, module: "bookmarks", noteId: undefined };
   return state;

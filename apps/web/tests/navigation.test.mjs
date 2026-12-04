@@ -17,11 +17,12 @@ test('day editor has a refreshable URL, while itinerary has its own URL', () => 
   assert.equal(navigationFromPath(path + '/invalid'), null);
 });
 
-test('interactive Codex module has its own route alongside the existing Dev module', () => {
+test('retired Dev URLs open the interactive Codex terminal', () => {
   assert.equal(navigationFromPath('/codex-terminal').module, 'codex-terminal');
   assert.equal(pathFromNavigation({ module: 'codex-terminal' }), '/codex-terminal');
-  assert.equal(navigationFromPath('/dev').module, 'dev');
-  assert.equal(pathFromNavigation({ module: 'dev' }), '/dev');
+  assert.equal(navigationFromPath('/dev').module, 'codex-terminal');
+  assert.equal(pathFromNavigation(navigationFromPath('/dev')), '/codex-terminal');
+  assert.equal(navigationFromPath('/dev/unknown'), null);
   assert.equal(navigationFromPath('/codex-terminal/invalid'), null);
 });
 
@@ -32,4 +33,9 @@ test('files and nested folders have refreshable navigation paths', () => {
   assert.equal(pathFromNavigation(state), '/files/folders/folder-1');
   assert.equal(navigationFromPath('/files/unknown'), null);
   assert.equal(navigationFromPath('/files/folders/folder-1/extra'), null);
+});
+
+test('saved legacy Dev history selects the terminal after an update', () => {
+  context.window = { location: { pathname: '/unknown' }, history: { state: { homeos: { module: 'dev' } } } };
+  assert.equal(context.exports.currentNavigation().module, 'codex-terminal');
 });

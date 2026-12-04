@@ -35,7 +35,7 @@ def check():
         connection.close()
     except Exception:
         checks['terminal'] = False
-    for unit in ('homeos-codex-terminal.service', 'homeos-codex-worker.service'):
+    for unit in ('homeos-codex-terminal.service',):
         user = subprocess.check_output(['systemctl', 'show', unit, '-p', 'User', '--value'], text=True).strip()
         checks[unit + '_account'] = user == 'homeos-dev'
     pid = subprocess.check_output(['systemctl', 'show', 'homeos-codex-terminal.service', '-p', 'MainPID', '--value'], text=True).strip()

@@ -10,9 +10,10 @@ test("automation catalog covers every user-facing module and executes advertised
   process.env.AUTH_ALLOWED_EMAILS = "agent@example.com";
 
   try {
-    const { initializeDatabase } = await import("./db.js");
+    const { initializeDatabase, all } = await import("./db.js");
     const { automationModules } = await import("./routes/automation.js");
     await initializeDatabase();
+    assert.deepEqual(all("SELECT name FROM sqlite_master WHERE name = 'codex_requests'"), [], "New databases must not create the retired queue");
 
     assert.deepEqual(automationModules.map((module) => module.id), [
       "checklists",

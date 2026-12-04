@@ -12,7 +12,6 @@ import { travelRouter } from "./routes/travel.js";
 import { shoppingRouter } from "./routes/shopping.js";
 import { weekendRouter } from "./routes/weekend.js";
 import { todoRouter } from "./routes/todos.js";
-import { codexRouter, codexWorkerRouter } from "./routes/codex.js";
 import { receiveResendWebhook } from "./resendWebhook.js";
 import { startTravelMailImport } from "./travelMail.js";
 import { voiceNotesRouter } from "./routes/voiceNotes.js";
@@ -45,9 +44,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", authRouter);
-app.use("/api", codexWorkerRouter);
 app.use("/api", automationRouter);
-app.use("/api", requireAuth, filesRouter, codexTerminalRouter, codexRouter, voiceNotesRouter, captureRouter, checklistRouter, shoppingRouter, todoRouter, weekendRouter, travelInboxRouter, travelRouter);
+app.use("/api", requireAuth, filesRouter, codexTerminalRouter, voiceNotesRouter, captureRouter, checklistRouter, shoppingRouter, todoRouter, weekendRouter, travelInboxRouter, travelRouter);
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error instanceof ZodError) {

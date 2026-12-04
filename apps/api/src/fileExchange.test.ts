@@ -32,7 +32,7 @@ test("file exchange streams, resumes, isolates unfinished uploads, and serves la
     });
     child = spawn(process.execPath, ["--import", import.meta.resolve("tsx"), fileURLToPath(new URL("./server.ts", import.meta.url))], {
       cwd: scratch,
-      env: { PATH: process.env.PATH, NODE_ENV: "production", API_HOST: "127.0.0.1", API_PORT: String(port), DATABASE_PATH: path.join(scratch, "test.db"), UPLOADS_PATH: path.join(scratch, "uploads"), FILE_EXCHANGE_PATH: files, AUTH_SESSION_SECRET: secret },
+      env: { PATH: process.env.PATH, TMPDIR: scratch, NODE_ENV: "production", API_HOST: "127.0.0.1", API_PORT: String(port), DATABASE_PATH: path.join(scratch, "test.db"), UPLOADS_PATH: path.join(scratch, "uploads"), FILE_EXCHANGE_PATH: files, AUTH_SESSION_SECRET: secret },
       stdio: ["ignore", "pipe", "pipe"]
     });
     child.stdout?.on("data", data => { output += data; }); child.stderr?.on("data", data => { output += data; });

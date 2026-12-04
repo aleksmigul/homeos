@@ -40,14 +40,13 @@ test("real tmux terminal streams input, resize and reconnect, with developer and
   process.env.DEV_PANEL_EMAIL = "developer@example.com";
   const { createTerminalBridge } = await import("./codexTerminalBridge.js");
   const { codexTerminalRouter, installTerminalUpgrade } = await import("./routes/codexTerminal.js");
-  const { codexRouter } = await import("./routes/codex.js");
   const { requireAuth } = await import("./auth.js");
   const options = { tmuxSocket, workspace: directory, command: ["python3", "-u", "-c", fakeCodex], maxSessions: 2 };
   let bridge = createTerminalBridge(options);
   bridge.server.listen(bridgeSocket);
   await once(bridge.server, "listening");
   const app = express(); app.use(express.json());
-  app.use("/api", requireAuth, codexTerminalRouter, codexRouter);
+  app.use("/api", requireAuth, codexTerminalRouter);
   app.get("/api/checklists", (_req, res) => res.json({ checklists: [] }));
   const server = app.listen(0, "127.0.0.1");
   const wsServer = installTerminalUpgrade(server);

@@ -167,7 +167,7 @@ function publicModule(module: Module) {
 
 function requireAutomationToken(req: Request, res: Response, next: NextFunction) {
   const supplied = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
-  const expected = config.codexWorkerToken;
+  const expected = config.agentToken;
   if (expected && supplied.length === expected.length && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return next();
   res.status(404).end();
 }
