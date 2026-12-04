@@ -78,6 +78,21 @@ export function writeTransaction(callback: () => void) {
 
 function migrate() {
   getDb().run(`
+    CREATE TABLE IF NOT EXISTS exchange_entries (
+      id TEXT PRIMARY KEY,
+      owner_email TEXT NOT NULL,
+      parent_id TEXT REFERENCES exchange_entries(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('file', 'folder')),
+      size INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      complete INTEGER NOT NULL DEFAULT 0,
+      last_modified INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_exchange_entry_name
+      ON exchange_entries(COALESCE(parent_id, ''), name);
+    CREATE INDEX IF NOT EXISTS idx_exchange_parent ON exchange_entries(parent_id);
+
     CREATE TABLE IF NOT EXISTS weekend_chores (
       id TEXT PRIMARY KEY,
       text TEXT NOT NULL,

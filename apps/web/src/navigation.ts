@@ -1,4 +1,4 @@
-export type AppModule = "checklists" | "todos" | "shopping" | "travel" | "bookmarks" | "voice-notes" | "weekend" | "dev" | "codex-terminal";
+export type AppModule = "checklists" | "todos" | "shopping" | "travel" | "bookmarks" | "files" | "voice-notes" | "weekend" | "dev" | "codex-terminal";
 export type ChecklistScreenState = { kind: "library" } | { kind: "detail"; id: string } | { kind: "run"; id: string };
 
 export interface HomeNavigationState {
@@ -13,9 +13,10 @@ export interface HomeNavigationState {
   weekendHistory?: boolean;
   todoListId?: string;
   noteId?: string;
+  fileFolderId?: string;
 }
 
-const modules = new Set<AppModule>(["checklists", "todos", "shopping", "travel", "bookmarks", "voice-notes", "weekend", "dev", "codex-terminal"]);
+const modules = new Set<AppModule>(["checklists", "todos", "shopping", "travel", "bookmarks", "files", "voice-notes", "weekend", "dev", "codex-terminal"]);
 
 /** Read a canonical app URL into the same state used by the in-app navigator. */
 export function navigationFromPath(pathname: string): HomeNavigationState | null {
@@ -35,6 +36,7 @@ export function navigationFromPath(pathname: string): HomeNavigationState | null
     if (!id) return { module, checklist: { kind: "detail", id: section } };
     return null;
   }
+  if (module === "files") return section === "folders" && id ? { module, fileFolderId: id } : !section ? { module } : null;
   if (module === "weekend") return !id && (!section || section === "history") ? { module, weekendHistory: section === "history" } : null;
   if (module === "todos") return id || section === "runs" ? null : { module, todoListId: section };
   if (module === "travel") {
@@ -61,6 +63,7 @@ export function pathFromNavigation(state: HomeNavigationState): string {
       if (state.travelScreen === "inbox") return state.emailId ? `/travel/inbox/${encodeURIComponent(state.emailId)}` : "/travel/inbox";
       return "/travel";
     case "bookmarks": return state.imageId ? `/bookmarks/images/${encodeURIComponent(state.imageId)}` : "/bookmarks";
+    case "files": return state.fileFolderId ? `/files/folders/${encodeURIComponent(state.fileFolderId)}` : "/files";
     case "voice-notes": return "/voice-notes";
     case "dev": return "/dev";
     case "codex-terminal": return "/codex-terminal";

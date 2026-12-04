@@ -14,11 +14,12 @@ import { WeekendModule } from "./WeekendModule";
 import { TodoModule } from "./TodoModule";
 import { DevModule } from "./DevModule";
 import { CodexTerminalModule } from "./CodexTerminalModule";
+import { FilesModule } from "./FilesModule";
 import { VoiceNotesModule } from "./VoiceNotesModule";
 import { clearOfflineAccount, configureOfflineAccount, forceRefreshApp, offlineTravelSavedAt, storagePressure } from "./offline";
 
 const today = new Date().toISOString().slice(0, 10);
-const baseModules: AppModule[] = ["checklists", "todos", "weekend", "shopping", "travel", "bookmarks", "voice-notes"];
+const baseModules: AppModule[] = ["checklists", "todos", "weekend", "shopping", "travel", "bookmarks", "files", "voice-notes"];
 
 export function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -154,7 +155,7 @@ function Planner({ user, onUserChange, onLogout }: { user: AuthUser; onUserChang
 
   function navigateModule(module: AppModule) {
     if (module !== activeModule || (module === "travel" && travelScreen !== "library")) {
-      pushNavigation({ module, weekendHistory: undefined, checklist: undefined, imageId: undefined, emailId: undefined, dialog: undefined, todoListId: undefined, noteId: undefined, travelScreen: module === "travel" ? "library" : undefined, travelPlanId: undefined, travelRowId: undefined });
+      pushNavigation({ module, weekendHistory: undefined, checklist: undefined, imageId: undefined, emailId: undefined, dialog: undefined, todoListId: undefined, noteId: undefined, fileFolderId: undefined, travelScreen: module === "travel" ? "library" : undefined, travelPlanId: undefined, travelRowId: undefined });
     }
     setActiveModule(module);
     if (module === "travel") { setTravelScreen("library"); setSelectedPlan(null); }
@@ -305,6 +306,7 @@ function Planner({ user, onUserChange, onLogout }: { user: AuthUser; onUserChang
             <button className={activeModule === "shopping" ? "active" : ""} onClick={() => navigateModule("shopping")}><ShoppingCart size={17} /><span>Shopping</span></button>
             <button className={activeModule === "travel" ? "active" : ""} onClick={() => navigateModule("travel")}><Plane size={17} /><span>Travel</span></button>
             <button className={activeModule === "bookmarks" ? "active" : ""} onClick={() => navigateModule("bookmarks")}><Bookmark size={17} /><span>Bookmarks</span></button>
+            <button className={activeModule === "files" ? "active" : ""} onClick={() => navigateModule("files")}><HardDrive size={17} /><span>Files</span></button>
             <button className={activeModule === "voice-notes" ? "active" : ""} onClick={() => navigateModule("voice-notes")}><Mic size={17} /><span>Voice notes</span></button>
             {user.developer ? <button className={activeModule === "dev" ? "active" : ""} onClick={() => navigateModule("dev")}><Code2 size={17} /><span>Dev</span></button> : null}
             {user.developer ? <button className={activeModule === "codex-terminal" ? "active" : ""} onClick={() => navigateModule("codex-terminal")}><Code2 size={17} /><span>Codex Terminal</span></button> : null}
@@ -329,7 +331,7 @@ function Planner({ user, onUserChange, onLogout }: { user: AuthUser; onUserChang
         </div>
       </aside>
 
-      {activeModule === "checklists" ? <ChecklistModule /> : activeModule === "todos" ? <TodoModule /> : activeModule === "weekend" ? <WeekendModule /> : activeModule === "shopping" ? <ShoppingModule /> : activeModule === "bookmarks" ? <BookmarksModule sharedDraft={sharedDraft} onSharedDraftDone={() => setSharedDraft(null)} /> : activeModule === "voice-notes" ? <VoiceNotesModule /> : activeModule === "dev" ? <DevModule /> : activeModule === "codex-terminal" && user.developer ? <CodexTerminalModule /> : <section className="workspace travel-workspace">
+      {activeModule === "checklists" ? <ChecklistModule /> : activeModule === "todos" ? <TodoModule /> : activeModule === "weekend" ? <WeekendModule /> : activeModule === "shopping" ? <ShoppingModule /> : activeModule === "bookmarks" ? <BookmarksModule sharedDraft={sharedDraft} onSharedDraftDone={() => setSharedDraft(null)} /> : activeModule === "files" ? <FilesModule /> : activeModule === "voice-notes" ? <VoiceNotesModule /> : activeModule === "dev" ? <DevModule /> : activeModule === "codex-terminal" && user.developer ? <CodexTerminalModule /> : <section className="workspace travel-workspace">
         {travelScreen === "library" ? <>
           <header className="topbar checklist-topbar">
             <div><p className="eyebrow">Trips & reservations</p><h1>Travel</h1>{offlineStatus}</div>

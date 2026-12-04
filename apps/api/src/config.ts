@@ -12,6 +12,7 @@ export const config = {
   port: Number(process.env.API_PORT ?? 4000),
   databasePath: path.resolve(repoRoot, process.env.DATABASE_PATH ?? "data/homeos.db"),
   uploadsPath: path.resolve(repoRoot, process.env.UPLOADS_PATH ?? "data/uploads"),
+  fileExchangePath: path.resolve(repoRoot, process.env.FILE_EXCHANGE_PATH ?? path.join(path.dirname(process.env.UPLOADS_PATH ?? "data/uploads"), "files")),
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   allowedEmails: (process.env.AUTH_ALLOWED_EMAILS ?? "")
     .split(",")

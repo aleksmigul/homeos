@@ -30,8 +30,9 @@ self.addEventListener("fetch", (event) => {
   }
   if (event.request.method === "POST" && url.pathname === "/share") { event.respondWith(handleShare(event.request)); return; }
   if (event.request.method !== "GET") return;
-  // A cached version must never make a stale client appear current.
-  if (url.pathname === "/api/version" || url.pathname.startsWith("/api/dev/")) { event.respondWith(fetch(event.request, { cache: "no-store" })); return; }
+  // Version, live sessions, and large file transfers need the network directly.
+  // File downloads must avoid both the offline cache and its five-second timeout.
+  if (url.pathname === "/api/version" || url.pathname.startsWith("/api/dev/") || url.pathname === "/api/files" || url.pathname.startsWith("/api/files/")) { event.respondWith(fetch(event.request, { cache: "no-store" })); return; }
   if (url.pathname.startsWith("/api/saved-attachments/")) { event.respondWith(cacheFirstPrivateAsset(event.request)); return; }
   if (url.pathname.startsWith("/api/")) { event.respondWith(networkFirstApi(event.request)); return; }
   if (event.request.mode === "navigate") { event.respondWith(networkFirstNavigation(event.request)); return; }

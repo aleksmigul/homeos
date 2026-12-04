@@ -24,3 +24,12 @@ test('interactive Codex module has its own route alongside the existing Dev modu
   assert.equal(pathFromNavigation({ module: 'dev' }), '/dev');
   assert.equal(navigationFromPath('/codex-terminal/invalid'), null);
 });
+
+test('files and nested folders have refreshable navigation paths', () => {
+  assert.equal(navigationFromPath('/files').module, 'files');
+  const state = navigationFromPath('/files/folders/folder-1');
+  assert.equal(state.fileFolderId, 'folder-1');
+  assert.equal(pathFromNavigation(state), '/files/folders/folder-1');
+  assert.equal(navigationFromPath('/files/unknown'), null);
+  assert.equal(navigationFromPath('/files/folders/folder-1/extra'), null);
+});

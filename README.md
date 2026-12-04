@@ -67,6 +67,35 @@ The API must be running and `CODEX_WORKER_TOKEN` must be available to the helper
   Its inbox receives forwarded confirmations through the VPS's Postfix mail
   receiver and a durable local queue. A signed Resend webhook is also supported.
 
+## File exchange
+
+Open **Files** (`/files`) to upload, download, create folders, and delete files or
+whole folders. Completed files and folders are shared with signed-in HomeOS
+accounts. Unfinished uploads are visible only to the account uploading them.
+Multiple files and drag-and-drop are supported; existing names are never silently
+overwritten.
+
+Uploads use streamed 512 KiB chunks, with progress, pause/resume, and automatic
+retries. Gigabyte files do not pass through an in-memory body parser or the
+browser's offline cache. After leaving or reloading the page, select the same
+unchanged file in its original destination to resume. Downloads use the browser's
+normal download manager and support HTTP byte ranges. A live VPS free-space
+indicator is shown; uploads leave at least 1 GiB free for HomeOS.
+
+File contents live in `data/files` during development, or `/var/lib/homeos/files`
+in production (beside `UPLOADS_PATH`). `FILE_EXCHANGE_PATH` can override this.
+Names and folders are metadata in SQLite; files use opaque server-generated IDs
+on disk. Exchange contents are excluded from the daily attachment backups to
+avoid multiplying large transfers across the 14-day retention period. Keep the
+originals of files you need to retain.
+
+Run the API regression suite with `pnpm --filter @homeos/api test`. The optional
+real 1 GiB upload/download test also measures API memory:
+
+```bash
+HOMEOS_TEST_LARGE_FILES=1 pnpm --filter @homeos/api exec tsx --test src/fileExchange.test.ts
+```
+
 ## Local day notes
 
 Day notes use an editor bundled with HomeOS; opening the editor does not load

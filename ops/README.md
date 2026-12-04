@@ -83,6 +83,13 @@ attachments under `/var/backups/homeos` and retains 14 days. It briefly stops
 the API so the `sql.js` database cannot be copied during a whole-file rewrite.
 The attachments archive also includes the local travel-mail queue and original
 MIME messages. Postfix is briefly stopped when running to keep that copy stable.
+The **Files** exchange stores large binary contents separately in
+`/var/lib/homeos/files` by default (`FILE_EXCHANGE_PATH` overrides it). Its folder
+and file metadata is in the database, but exchange binary contents are deliberately
+excluded from these daily backups. Copy that directory separately if those files
+need backup; keep it paired with the database when restoring. This avoids holding
+the app offline and keeping fourteen copies of multi-gigabyte transfers.
+
 These local backups protect against an app
 or operator mistake, but not VPS or disk loss. Sync this directory to encrypted
 off-server storage.
