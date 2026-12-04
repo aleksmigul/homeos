@@ -164,6 +164,20 @@ stop a session explicitly; up to four sessions can exist. The session selector
 restores the last selection on this browser. The composer and Esc, Tab, arrow,
 Enter and Ctrl+C buttons support phones; direct terminal input is also available.
 
+Scroll with a mouse wheel or swipe vertically inside the terminal. **Page up** and
+**Page down** (or Shift+PageUp / Shift+PageDown with the terminal focused) browse
+tmux history, including output from before reconnecting. **Back to live** or
+Shift+End restores the current prompt. Input also leaves history before reaching
+Codex, so replies are not consumed by tmux. Browsers attached to the same session
+share tmux's history view.
+
+For questions, use the arrow and Tab buttons to navigate, Space to toggle, and
+Enter to confirm; use the composer for written replies. **Keyboard** focuses the
+terminal for direct input. The composer separates paste and Enter so Codex can
+submit the reply reliably, and preserves unsent text if the connection closes.
+**Expand terminal** provides more room; reply controls remain beside the screen
+on phones, with a compact layout when the onscreen keyboard reduces its height.
+
 Both deployment scripts restart the bridge when its unit is enabled. Useful
 checks are `systemctl status homeos-codex-terminal`,
 `journalctl -u homeos-codex-terminal`, and (as root):

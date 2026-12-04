@@ -22,6 +22,10 @@ while True:
     data=os.read(0,4096)
     if not data: break
     print('\\r\\nreceived:'+repr(data),flush=True)
+    if b'produce-history' in data:
+        for line in range(160):
+            print('\\r\\nHISTORY-%03d'%line,end='',flush=True)
+        print('\\r\\nQuestion: choose option with arrows and Enter',flush=True)
 `;
 async function until(check: () => boolean | Promise<boolean>) {
   for (let attempt = 0; attempt < 100; attempt++) { if (await check()) return; await delay(50); }
@@ -86,9 +90,13 @@ test("real tmux terminal streams input, resize and reconnect, with developer and
   async function connect() {
     const ws = new WebSocket(endpoint, { headers: { Cookie: devCookie, Origin: base } }); clients.push(ws);
     let output = "";
-    ws.on("message", data => { output += data.toString(); });
+    const controls: Array<{ type: string; browsing: boolean; position: number }> = [];
+    ws.on("message", (data, binary) => {
+      if (binary) output += data.toString();
+      else controls.push(JSON.parse(data.toString()));
+    });
     await once(ws, "open");
-    return { ws, output: () => output, send: (value: unknown) => ws.send(JSON.stringify(value)) };
+    return { ws, output: () => output, controls, send: (value: unknown) => ws.send(JSON.stringify(value)) };
   }
   let terminal = await connect();
   await until(() => terminal.output().includes("CODEX-TEST-READY"));
@@ -98,10 +106,34 @@ test("real tmux terminal streams input, resize and reconnect, with developer and
   await until(() => terminal.output().includes("hello"));
   terminal.send({ type: "input", data: "\x03" });
   await until(() => terminal.output().includes("\\x03"));
+  terminal.send({ type: "input", data: "produce-history" });
+  await until(() => terminal.output().includes("Question: choose option"));
+  const historyStart = terminal.output().length;
+  terminal.send({ type: "scroll", lines: -140 });
+  await until(() => terminal.controls.at(-1)?.position === 140);
+  assert.equal(terminal.controls.at(-1)?.browsing, true);
+  await until(() => /HISTORY-0[0-3][0-9]/.test(terminal.output().slice(historyStart)));
+  terminal.send({ type: "scroll", lines: -5 });
+  await until(() => terminal.controls.at(-1)?.position === 145);
+  terminal.send({ type: "scroll", lines: 25 });
+  await until(() => terminal.controls.at(-1)?.position === 120);
+  // A reply must leave copy mode first, otherwise tmux consumes the keys.
+  terminal.send({ type: "input", data: "answer-from-history\r" });
+  await until(() => terminal.output().includes("answer-from-history"));
+  assert.equal(terminal.controls.at(-1)?.browsing, false);
+  terminal.send({ type: "scroll", lines: -30 });
+  await until(() => terminal.controls.at(-1)?.browsing === true);
+  terminal.send({ type: "live" });
+  await until(() => terminal.controls.at(-1)?.browsing === false);
   terminal.ws.close(); await once(terminal.ws, "close");
   assert.equal((await bridge.list()).length, 1, "disconnect must not terminate Codex");
   terminal = await connect();
-  await until(() => terminal.output().includes("hello"));
+  await until(() => terminal.output().includes("answer-from-history"));
+  // Scrollback survives detaching and replacing the bridge, not only xterm's buffer.
+  terminal.send({ type: "scroll", lines: -140 });
+  await until(() => terminal.controls.at(-1)?.position === 140);
+  terminal.send({ type: "live" });
+  await until(() => terminal.controls.at(-1)?.browsing === false);
   terminal.ws.close(); await once(terminal.ws, "close");
 
   // Replacing the bridge process must leave the tmux session intact.

@@ -14,7 +14,7 @@ export type TerminalSession = { id: string; createdAt: string; ended: boolean };
 
 // The helper only attaches a tmux client. Closing it detaches, leaving Codex alive.
 const ptyHelper = String.raw`
-import os, pty, sys, select, json, fcntl, termios, struct, signal
+import os, pty, sys, select, json, fcntl, termios, struct, signal, subprocess
 pid, fd = pty.fork()
 if pid == 0:
     os.execvp('tmux', ['tmux', '-S', sys.argv[1], 'attach-session', '-t', sys.argv[2]])
@@ -24,6 +24,20 @@ def stop(*args):
     raise SystemExit()
 signal.signal(signal.SIGTERM, stop)
 resize(int(sys.argv[3]), int(sys.argv[4]))
+def tmux(*args):
+    return subprocess.run(['tmux', '-S', sys.argv[1], *args], capture_output=True, text=True, timeout=5).stdout.strip()
+def viewport():
+    state = tmux('display-message', '-p', '-t', sys.argv[2], '#{pane_in_mode} #{scroll_position} #{history_size}').split()
+    browsing = bool(state and state[0] == '1')
+    position = int(state[1]) if browsing and len(state) == 3 else 0
+    history = int(state[-1]) if state else 0
+    print(json.dumps({'type': 'viewport', 'browsing': browsing, 'position': position, 'history': history}), file=sys.stderr, flush=True)
+    return browsing
+def live():
+    if tmux('display-message', '-p', '-t', sys.argv[2], '#{pane_in_mode}') == '1':
+        tmux('send-keys', '-X', '-t', sys.argv[2], 'cancel')
+    viewport()
+browsing = False
 buffer = b''
 try:
     while True:
@@ -45,7 +59,19 @@ try:
                 command = json.loads(line)
                 if command['type'] == 'resize':
                     resize(command['cols'], command['rows'])
+                elif command['type'] == 'scroll':
+                    lines = command['lines']
+                    if lines < 0:
+                        tmux('copy-mode', '-e', '-t', sys.argv[2])
+                    tmux('send-keys', '-X', '-N', str(abs(lines)), '-t', sys.argv[2], 'scroll-up' if lines < 0 else 'scroll-down')
+                    browsing = viewport()
+                elif command['type'] == 'live':
+                    live()
+                    browsing = False
                 elif command['type'] == 'input':
+                    if browsing:
+                        live()
+                        browsing = False
                     pending = command['data'].encode('utf-8')
                     while pending:
                         written = os.write(fd, pending)
@@ -115,7 +141,9 @@ export function createTerminalBridge(options: { tmuxSocket: string; workspace: s
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
   const message = z.discriminatedUnion("type", [
     z.object({ type: z.literal("input"), data: z.string().max(64000) }),
-    terminalSize.extend({ type: z.literal("resize") })
+    terminalSize.extend({ type: z.literal("resize") }),
+    z.object({ type: z.literal("scroll"), lines: z.number().int().min(-20000).max(20000).refine(value => value !== 0) }),
+    z.object({ type: z.literal("live") })
   ]);
   server.on("upgrade", async (req, socket, head) => {
     socket.on("error", () => {});
@@ -132,7 +160,19 @@ export function createTerminalBridge(options: { tmuxSocket: string; workspace: s
           if (ws.bufferedAmount > 1024 * 1024) ws.close(1013, "Reconnect to refresh the terminal");
           else ws.send(data, { binary: true });
         });
-        child.stderr.on("data", () => {});
+        // PTY bytes stay binary; helper control messages use text frames.
+        let control = "";
+        child.stderr.on("data", data => {
+          control += data.toString();
+          let end: number;
+          while ((end = control.indexOf("\n")) !== -1) {
+            const line = control.slice(0, end); control = control.slice(end + 1);
+            try {
+              const state = JSON.parse(line);
+              if (state.type === "viewport" && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(state));
+            } catch { /* Ignore helper diagnostics, which are not terminal output. */ }
+          }
+        });
         child.on("error", () => ws.close(1011, "Could not attach terminal"));
         child.on("exit", () => ws.close(1000, "Terminal detached"));
         ws.on("message", (data, binary) => {
