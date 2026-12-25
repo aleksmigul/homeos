@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
 const stackEditPrefix = "<!--homeos-stackedit-->";
@@ -79,7 +80,7 @@ export function sanitizeNotes(html: string): string {
 export function notesHtml(value: string) {
   const content = stackEditContent(value);
   if (content) return sanitizeNotes(content.html);
-  return sanitizeNotes(value.startsWith(prefix) ? value.slice(prefix.length) : renderToStaticMarkup(<ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>));
+  return sanitizeNotes(value.startsWith(prefix) ? value.slice(prefix.length) : renderToStaticMarkup(<ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{value}</ReactMarkdown>));
 }
 export function encodeNotes(html: string) { return prefix + sanitizeNotes(html); }
 export function RichNotes({ value }: { value: string }) {
